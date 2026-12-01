@@ -33,8 +33,28 @@ export interface AssemblyIndex {
 
 const isSpatial = (n: IndexTreeNode) => n.id < 0 || SPATIAL.has(n.c)
 
-/** Grupos pela agregação do IFC: cada elemento (não espacial) com filhos, logo abaixo da estrutura espacial. */
-export function ifcGroups(tree: IndexTreeNode[]): number[][] {
+/** Elementos que não são peça física (não viram conjunto). */
+const NOT_PART = new Set([
+  'IfcOpeningElement',
+  'IfcMechanicalFastener',
+  'IfcFastener',
+  'IfcDiscreteAccessory',
+  'IfcVoidingFeature',
+  'IfcAnnotation',
+  'IfcGrid',
+  'IfcGridAxis',
+  'IfcVirtualElement',
+  'IfcDistributionPort',
+  'IfcPort',
+  'IfcAlignment'
+])
+
+/**
+ * Grupos pela agregação do IFC: cada elemento (não espacial) com filhos, logo abaixo da estrutura espacial.
+ * Com `loose`, a peça solta (conjunto de uma peça só, que o Tekla exporta sem IfcElementAssembly) vira
+ * um conjunto dela mesma — senão ela não aparecia na lista de conjuntos.
+ */
+export function ifcGroups(tree: IndexTreeNode[], loose = false): number[][] {
   const groups: number[][] = []
   const collect = (n: IndexTreeNode, out: number[]) => {
     out.push(n.id)
@@ -42,7 +62,10 @@ export function ifcGroups(tree: IndexTreeNode[]): number[][] {
   }
   const walk = (n: IndexTreeNode) => {
     if (isSpatial(n)) return n.ch?.forEach(walk)
-    if (!n.ch?.length) return
+    if (!n.ch?.length) {
+      if (loose && n.id > 0 && !NOT_PART.has(n.c)) groups.push([n.id])
+      return
+    }
     const out: number[] = []
     collect(n, out)
     groups.push(out)
@@ -97,10 +120,11 @@ function suggestionsOf(index: ModelIndex) {
   return s
 }
 
-const ifcGroupsCache = new WeakMap<ModelIndex, number[][]>()
+const ifcGroupsCache = new WeakMap<ModelIndex, { agg: number[][]; all: number[][] }>()
+/** `agg`: só as agregações reais (decide o "auto"); `all`: agregações + peças soltas. */
 function ifcGroupsOf(index: ModelIndex) {
   let g = ifcGroupsCache.get(index)
-  if (!g) ifcGroupsCache.set(index, (g = ifcGroups(index.tree)))
+  if (!g) ifcGroupsCache.set(index, (g = { agg: ifcGroups(index.tree), all: ifcGroups(index.tree, true) }))
   return g
 }
 
@@ -110,14 +134,14 @@ export function resolveAssemblyRule(rule: AssemblyRule | undefined, index: Model
   if (mode === 'off') return { method: 'off' }
   if (mode === 'ifc') return { method: 'ifc' }
   if (mode === 'param') return rule?.field ? { method: 'param', field: rule.field } : { method: 'off' }
-  if (ifcGroupsOf(index).length) return { method: 'ifc' }
+  if (ifcGroupsOf(index).agg.length) return { method: 'ifc' }
   const field = suggestionsOf(index).asm[0]
   return field ? { method: 'param', field } : { method: 'off' }
 }
 
 export function buildAssemblyIndex(index: ModelIndex, rule: AssemblyRule | undefined, fileName = ''): AssemblyIndex {
   const r = resolveAssemblyRule(rule, index)
-  const groups = r.method === 'ifc' ? ifcGroupsOf(index) : r.method === 'param' ? paramGroups(index, r.field!, fileName) : []
+  const groups = r.method === 'ifc' ? ifcGroupsOf(index).all : r.method === 'param' ? paramGroups(index, r.field!, fileName) : []
   const groupOf = new Map<number, number>()
   groups.forEach((g, i) => g.forEach((id) => groupOf.set(id, i)))
   return { method: r.method, field: r.field, groupOf, groups }

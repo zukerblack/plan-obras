@@ -19,7 +19,18 @@ const index: ModelIndex = {
   schema: 'IFC2X3',
   meta: {},
   storeys: [],
-  elements: [el(10, 'IfcElementAssembly'), el(11, 'IfcBeam', 'C1'), el(12, 'IfcPlate', 'C1'), el(20, 'IfcElementAssembly'), el(21, 'IfcBeam', 'C1'), el(22, 'IfcPlate', 'C1'), el(30, 'IfcElementAssembly'), el(31, 'IfcColumn', 'C2'), el(40, 'IfcMechanicalFastener')],
+  elements: [
+    el(10, 'IfcElementAssembly'),
+    el(11, 'IfcBeam', 'C1'),
+    el(12, 'IfcPlate', 'C1'),
+    el(20, 'IfcElementAssembly'),
+    el(21, 'IfcBeam', 'C1'),
+    el(22, 'IfcPlate', 'C1'),
+    el(30, 'IfcElementAssembly'),
+    el(31, 'IfcColumn', 'C2'),
+    el(40, 'IfcMechanicalFastener'),
+    el(50, 'IfcBeam', 'TC1')
+  ],
   tree: [
     {
       id: 1,
@@ -29,10 +40,26 @@ const index: ModelIndex = {
           id: 2,
           c: 'IfcBuildingStorey',
           ch: [
-            { id: 10, c: 'IfcElementAssembly', ch: [{ id: 11, c: 'IfcBeam' }, { id: 12, c: 'IfcPlate' }] },
-            { id: 20, c: 'IfcElementAssembly', ch: [{ id: 21, c: 'IfcBeam' }, { id: 22, c: 'IfcPlate' }] },
+            {
+              id: 10,
+              c: 'IfcElementAssembly',
+              ch: [
+                { id: 11, c: 'IfcBeam' },
+                { id: 12, c: 'IfcPlate' }
+              ]
+            },
+            {
+              id: 20,
+              c: 'IfcElementAssembly',
+              ch: [
+                { id: 21, c: 'IfcBeam' },
+                { id: 22, c: 'IfcPlate' }
+              ]
+            },
             { id: 30, c: 'IfcElementAssembly', ch: [{ id: 31, c: 'IfcColumn' }] },
-            { id: 40, c: 'IfcMechanicalFastener' }
+            { id: 40, c: 'IfcMechanicalFastener' },
+            // conjunto de uma peça só, exportado sem IfcElementAssembly (ex.: terça TC1)
+            { id: 50, c: 'IfcBeam' }
           ]
         }
       ]
@@ -43,9 +70,12 @@ const index: ModelIndex = {
 describe('conjuntos', () => {
   it('agregação do IFC: cada conjunto físico separado', () => {
     const ai = buildAssemblyIndex(index, { mode: 'ifc' })
-    expect(ai.groups).toHaveLength(3)
+    // 3 agregações + a peça solta TC1 (o parafuso solto não vira conjunto)
+    expect(ai.groups).toHaveLength(4)
     expect(assemblyMembers(ai, 12).sort()).toEqual([10, 11, 12])
     expect(assemblyMembers(ai, 40)).toEqual([40])
+    expect(assemblyMembers(ai, 50)).toEqual([50])
+    expect(ai.groups.some((g) => g.includes(40))).toBe(false)
   })
   it('por parâmetro: todas as peças com a mesma marca', () => {
     const ai = buildAssemblyIndex(index, { mode: 'param', field: 'Tekla Common.Assembly mark' })
@@ -63,7 +93,7 @@ describe('conjuntos', () => {
   it('lista de conjuntos: nome pelo Assembly mark, um item por conjunto físico', () => {
     const ai = buildAssemblyIndex(index, { mode: 'ifc' })
     const items = assemblyItems(index, ai, undefined)
-    expect(items.map((i) => i.label)).toEqual(['C1', 'C1', 'C2'])
+    expect(items.map((i) => i.label)).toEqual(['C1', 'C1', 'C2', 'TC1'])
     expect(items[0].gids.sort()).toEqual(['G10', 'G11', 'G12'])
     const byName = assemblyItems(index, ai, { mode: 'ifc', labelField: '@assembly' })
     expect(byName[0].label).toBe('Conjunto #10')
