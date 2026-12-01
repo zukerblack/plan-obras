@@ -9,6 +9,7 @@ Roda 100% no seu computador, sem servidor e sem internet.
 ![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
 ![Electron](https://img.shields.io/badge/Electron-React%20%2B%20ThatOpen-47848F)
+[![Baixar](https://img.shields.io/github/v/release/zukerblack/plan-obras?label=baixar&color=1f6feb)](https://github.com/zukerblack/plan-obras/releases/latest)
 
 ![Construído: status de execução de cada peça no 3D](docs/img/construido.png)
 
@@ -100,9 +101,11 @@ Tema claro, escuro ou seguindo o Windows. Em **Configurações** dá para export
 
 ## Instalar
 
-1. Baixe ou gere o instalador (`npm run dist`):
-   - `release/PlanObras-Setup-x.y.z.exe`: instalador com atalhos;
-   - `release/PlanObras-portable-x.y.z.exe`: roda sem instalar.
+1. Baixe o instalador na [última versão](https://github.com/zukerblack/plan-obras/releases/latest) (ou gere com `npm run dist`):
+   - `PlanObras-Setup-x.y.z.exe`: instalador com atalhos;
+   - `PlanObras-portable-x.y.z.exe`: roda sem instalar.
+
+   O instalador ainda não tem assinatura digital. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
 2. Os dados ficam em `Documentos\PlanObras`. Dá para trocar a pasta em **Configurações**. Para backup, copie essa pasta.
 3. Com o app instalado, duplo clique num `.ifc` abre o app e pergunta em qual projeto importar.
 
