@@ -1,0 +1,46 @@
+{
+  "name": "plan-obras",
+  "productName": "Plan Obras",
+  "version": "1.0.0",
+  "description": "Visualizador IFC e gestão de obras",
+  "main": "./out/main/index.js",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dist": "electron-vite build && electron-builder --win",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/features.mjs"
+  },
+  "dependencies": {
+    "@thatopen/components": "^3.6.0",
+    "@thatopen/components-front": "^3.6.1",
+    "@thatopen/fragments": "^3.6.1",
+    "camera-controls": "^3.1.2",
+    "clsx": "^2.1.1",
+    "fast-xml-parser": "^5.12.1",
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "three": "^0.187.0",
+    "web-ifc": "^0.0.81",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

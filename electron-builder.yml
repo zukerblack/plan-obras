@@ -1,0 +1,41 @@
+appId: br.com.origox.planobras
+productName: Plan Obras
+directories:
+  buildResources: build
+  output: release
+files:
+  - out/**
+  - package.json
+  - "!node_modules/**"
+extraResources:
+  - from: node_modules/web-ifc
+    to: web-ifc
+    filter:
+      - "*.wasm"
+win:
+  icon: build/icon.png
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Plan Obras
+  uninstallDisplayName: Plan Obras
+  runAfterFinish: true
+  # os dados (DocumentosPlanObras) nunca são apagados ao desinstalar
+  deleteAppDataOnUninstall: false
+  installerLanguages:
+    - pt_BR
+  language: "1046"
+  artifactName: PlanObras-Setup-${version}.${ext}
+portable:
+  artifactName: PlanObras-portable-${version}.${ext}
+fileAssociations:
+  - ext: ifc
+    name: IFC
+    description: Modelo IFC
+    role: Viewer
