@@ -193,6 +193,9 @@ export class ViewerEngine {
     this.fragments.list.onItemSet.add(({ value: model }) => {
       model.useCamera(this.world.camera.three)
       this.world.scene.three.add(model.object)
+      // a geometria chega aos poucos do worker: redesenha quando cada lote termina (sem isso o último
+      // lote podia chegar depois do último quadro e o modelo ficava pela metade até mexer a câmera)
+      model.onViewUpdated.add(() => this.requestRender())
       void core.update(true)
       this.requestRender()
     })
@@ -204,13 +207,13 @@ export class ViewerEngine {
     })
 
     // Enquanto algum modelo carrega/atualiza geometria, redesenha periodicamente.
+    // Ao terminar, mais um quadro (o último lote pode ter chegado depois do último redesenho).
+    let wasBusy = false
     this.busyTimer = window.setInterval(() => {
-      for (const [, model] of this.fragments.list) {
-        if (model.isBusy) {
-          this.requestRender()
-          return
-        }
-      }
+      let busy = false
+      for (const [, model] of this.fragments.list) if (model.isBusy) busy = true
+      if (busy || wasBusy) this.requestRender()
+      wasBusy = busy
     }, 120)
   }
 
@@ -880,9 +883,7 @@ export class ViewerEngine {
       if (modelHidden !== wasModelHidden) {
         if (modelHidden) tasks.push(model.setVisible(undefined, false))
         else {
-          tasks.push(
-            model.setVisible(undefined, true).then(() => (wantHidden.size ? model.setVisible([...wantHidden], false) : undefined))
-          )
+          tasks.push(model.setVisible(undefined, true).then(() => (wantHidden.size ? model.setVisible([...wantHidden], false) : undefined)))
         }
       } else if (!modelHidden) {
         const toHide = [...wantHidden].filter((x) => !hadHidden.has(x))
@@ -915,7 +916,9 @@ export class ViewerEngine {
               groups.get(c)!.push(id)
             }
             // todas as cores de uma vez (centenas de valores num filtro de cor): esperar uma a uma demorava ~1 s
-            await Promise.all([...groups].map(([c, list]) => model.highlight(list, { color: new THREE.Color(c), opacity: 1, transparent: false, renderedFaces: 0 } as FRAGS.MaterialDefinition)))
+            await Promise.all(
+              [...groups].map(([c, list]) => model.highlight(list, { color: new THREE.Color(c), opacity: 1, transparent: false, renderedFaces: 0 } as FRAGS.MaterialDefinition))
+            )
             const sel = [...wantSel].filter((x) => new Set(touched).has(x))
             if (sel.length) await model.highlight(sel, { color: SELECT_COLOR, opacity: 1, transparent: false, renderedFaces: 0 } as FRAGS.MaterialDefinition)
           })
@@ -926,9 +929,7 @@ export class ViewerEngine {
       const wantGhost = want.ghosted.get(modelId) ?? new Set<number>()
       const hadGhost = have.ghosted.get(modelId) ?? new Set<number>()
       if (want.ghostOpacity !== have.ghostOpacity || !sameSet(wantGhost, hadGhost)) {
-        tasks.push(
-          model.resetOpacity(undefined).then(() => (wantGhost.size ? model.setOpacity([...wantGhost], want.ghostOpacity) : undefined))
-        )
+        tasks.push(model.resetOpacity(undefined).then(() => (wantGhost.size ? model.setOpacity([...wantGhost], want.ghostOpacity) : undefined)))
       }
     }
     await Promise.all(tasks)
