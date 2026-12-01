@@ -1,12 +1,13 @@
-import type { AppSettings, IfcFile, SavedFilter, SavedView, ThemeMode } from '@shared/types'
+import type { AppSettings, ElementStatus, IfcFile, SavedFilter, SavedView, ThemeMode } from '@shared/types'
 
 /**
  * Arquivo de configurações compartilhável (.planobras-config.json).
- * Leva TUDO que é configuração (não leva IFCs, status dos elementos nem cronograma):
+ * Leva TUDO que é configuração e o status de cada peça (não leva os IFCs nem o cronograma):
  * - preferências do app (qualidade 3D, velocidade de navegação, contornos) e tema;
  * - preferências de tela (árvore de objetos, Gantt, painéis, tamanhos…) — todo o localStorage;
  * - do projeto: filtros e filtros de cor, vistas salvas e, por IFC (casado pelo nome do arquivo),
- *   disciplina, deslocamento, regra de conjuntos e status/somador do Construído.
+ *   disciplina, deslocamento, regra de conjuntos e status/somador do Construído;
+ * - status de cada peça (Construído), pelo GlobalId do IFC.
  * Não leva nome do usuário nem pasta de dados (são de cada computador).
  */
 
@@ -37,6 +38,8 @@ export interface ConfigBundle {
     filters: Omit<SavedFilter, 'id' | 'projectId'>[]
     views: PortableView[]
     files: ConfigFileEntry[]
+    /** status de construído de cada peça (GlobalId) */
+    statuses?: ElementStatus[]
   }
 }
 
@@ -44,7 +47,7 @@ export interface ConfigSource {
   settings: AppSettings
   theme?: ThemeMode
   ui: Record<string, string>
-  project?: { name: string; filters: SavedFilter[]; views: SavedView[]; files: IfcFile[] }
+  project?: { name: string; filters: SavedFilter[]; views: SavedView[]; files: IfcFile[]; statuses?: ElementStatus[] }
 }
 
 const norm = (s: string) => s.trim().toLowerCase()
@@ -86,7 +89,8 @@ export function buildConfig(src: ConfigSource, now = new Date().toISOString()): 
         if (f.assembly) e.assembly = f.assembly
         if (f.built) e.built = f.built
         return e
-      })
+      }),
+      statuses: (p.statuses ?? []).map((x) => ({ ...x }))
     }
   }
   return out
@@ -111,6 +115,8 @@ export interface ConfigPlan {
   filters: SavedFilter[]
   views: SavedView[]
   files: { id: string; patch: Partial<Pick<IfcFile, 'discipline' | 'offset' | 'assembly' | 'built'>> }[]
+  /** status de peças a gravar (só os que não existem no destino ou são mais novos que os de lá) */
+  statuses: ElementStatus[]
   /** IFCs da configuração que não existem no projeto de destino */
   missingFiles: string[]
 }
@@ -118,11 +124,11 @@ export interface ConfigPlan {
 /** O que aplicar num projeto: filtros/vistas de mesmo nome são substituídos; IFCs casados pelo nome. */
 export function planProjectImport(
   b: ConfigBundle,
-  target: { projectId: string; filters: SavedFilter[]; views: SavedView[]; files: IfcFile[] },
+  target: { projectId: string; filters: SavedFilter[]; views: SavedView[]; files: IfcFile[]; statuses?: ElementStatus[] },
   newId: () => string,
   now = new Date().toISOString()
 ): ConfigPlan {
-  const plan: ConfigPlan = { filters: [], views: [], files: [], missingFiles: [] }
+  const plan: ConfigPlan = { filters: [], views: [], files: [], statuses: [], missingFiles: [] }
   const p = b.project
   if (!p) return plan
   const files = target.files.filter((f) => f.projectId === target.projectId)
@@ -158,6 +164,14 @@ export function planProjectImport(
     if (e.built !== undefined) patch.built = e.built
     if (Object.keys(patch).length) plan.files.push({ id: m.id, patch })
   }
+  // status das peças: vale o mais recente (a mesma peça pode ter sido atualizada nos dois computadores)
+  const mine = new Map((target.statuses ?? []).map((x) => [x.gid, x]))
+  for (const st of p.statuses ?? []) {
+    if (!st?.gid || !st.status) continue
+    const cur = mine.get(st.gid)
+    if (cur && (cur.updatedAt ?? '') >= (st.updatedAt ?? '')) continue
+    plan.statuses.push({ ...st, updatedAt: st.updatedAt ?? now })
+  }
   return plan
 }
 
@@ -170,6 +184,7 @@ export function describeConfig(b: ConfigBundle): string[] {
     out.push(`${b.project.views.length} vista(s) salva(s)`)
     const withCfg = b.project.files.filter((f) => f.assembly || f.built || f.offset || f.discipline)
     out.push(`Configuração de ${withCfg.length} IFC(s): conjuntos, status do Construído, somador, deslocamento`)
+    out.push(`Status de ${b.project.statuses?.length ?? 0} peça(s) (Construído)`)
   }
   return out
 }

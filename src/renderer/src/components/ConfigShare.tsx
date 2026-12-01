@@ -54,7 +54,8 @@ export function ConfigShare({ open }: { open: boolean }) {
         name: p.name,
         filters: s.filters.filter((f) => f.projectId === p.id),
         views: s.views.filter((v) => v.projectId === p.id),
-        files: s.files.filter((f) => f.projectId === p.id)
+        files: s.files.filter((f) => f.projectId === p.id),
+        statuses: await window.api.statuses.list(p.id)
       }
     })
     const name = `${fileSafe(p?.name ?? 'Plan Obras')}.planobras-config.json`
@@ -90,11 +91,12 @@ export function ConfigShare({ open }: { open: boolean }) {
     let extra = ''
     if (b.project && pid) {
       const s = useProjects.getState()
-      const plan = planProjectImport(b, { projectId: pid, filters: s.filters, views: s.views, files: s.files }, uid)
+      const plan = planProjectImport(b, { projectId: pid, filters: s.filters, views: s.views, files: s.files, statuses: await window.api.statuses.list(pid) }, uid)
       for (const f of plan.filters) s.saveFilter(f)
       for (const v of plan.views) s.saveView(v)
       for (const f of plan.files) s.updateFile(f.id, f.patch)
-      extra = ` ${plan.filters.length} filtro(s), ${plan.views.length} vista(s) e ${plan.files.length} IFC(s) configurados.`
+      if (plan.statuses.length) await window.api.statuses.set(pid, plan.statuses)
+      extra = ` ${plan.filters.length} filtro(s), ${plan.views.length} vista(s), ${plan.files.length} IFC(s) configurados e status de ${plan.statuses.length} peça(s).`
       if (plan.missingFiles.length) extra += ` IFCs não encontrados neste projeto (configure depois de enviá-los): ${plan.missingFiles.join(', ')}.`
     }
     setPending(null)
@@ -108,7 +110,7 @@ export function ConfigShare({ open }: { open: boolean }) {
       <span className="font-semibold">Compartilhar configurações</span>
       <span className="text-muted">
         Gera um arquivo com todas as configurações (preferências do app, tema, árvore de objetos, Gantt, painéis, filtros, filtros de cor, vistas salvas, status do Construído,
-        regras de conjuntos e deslocamentos dos IFCs) para importar em outro computador. IFCs, status dos elementos e cronograma não vão no arquivo.
+        regras de conjuntos, deslocamentos dos IFCs e o status de cada peça) para importar em outro computador. Os IFCs e o cronograma não vão no arquivo.
       </span>
       <label className="flex items-center gap-2">
         <span className="w-28 shrink-0">Projeto</span>

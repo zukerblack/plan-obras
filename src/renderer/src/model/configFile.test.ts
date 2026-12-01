@@ -49,7 +49,17 @@ const bundle = buildConfig(
     settings,
     theme: 'dark',
     ui: { 'tree-levels': '["Pavimento"]', 'gantt-zoom-v2': '"dia"' },
-    project: { name: 'Obra 1', filters: [filter('f1', 'P', 'Vigas'), filter('f2', 'P', 'Liberação', 'color')], views: [view('v1', 'P', 'Fachada', 'a')], files: srcFiles }
+    project: {
+      name: 'Obra 1',
+      filters: [filter('f1', 'P', 'Vigas'), filter('f2', 'P', 'Liberação', 'color')],
+      views: [view('v1', 'P', 'Fachada', 'a')],
+      files: srcFiles,
+      statuses: [
+        { gid: 'g1', status: 'construido', date: '2026-11-30', updatedAt: '2026-11-30T10:00:00Z' },
+        { gid: 'g2', status: 'em-execucao', updatedAt: '2026-11-01T10:00:00Z' },
+        { gid: 'g3', status: 'liberado', note: 'ok', updatedAt: '2026-11-15T10:00:00Z' }
+      ]
+    }
   },
   '2026-12-01T00:00:00Z'
 )
@@ -81,6 +91,10 @@ describe('arquivo de configurações', () => {
         projectId: 'Q',
         filters: [filter('old', 'Q', 'vigas'), filter('other', 'P', 'Liberação', 'color')],
         views: [],
+        statuses: [
+          { gid: 'g2', status: 'construido', updatedAt: '2026-11-20T10:00:00Z' },
+          { gid: 'g3', status: 'em-execucao', updatedAt: '2026-11-01T10:00:00Z' }
+        ],
         files: [file('z', 'Q', 'est.IFC', { versions: [{ version: 1 } as IfcFile['versions'][number]] }), file('a', 'P', 'ARQ.ifc')]
       },
       () => `new${++n}`
@@ -91,6 +105,9 @@ describe('arquivo de configurações', () => {
     ])
     expect(plan.files).toEqual([{ id: 'z', patch: { offset: [1, 0, 0], assembly: srcFiles[0].assembly, built: srcFiles[0].built } }])
     expect(plan.missingFiles).toEqual(['ARQ.ifc'])
+    // status das peças: novo entra, o mais recente vence
+    expect(plan.statuses.map((x) => `${x.gid}:${x.status}`)).toEqual(['g1:construido', 'g3:liberado'])
+    expect(plan.statuses[0].date).toBe('2026-11-30')
     // vista: arquivo remapeado e versão inexistente cai na última
     expect(plan.views[0].state.files).toEqual([{ fileId: 'z', version: 1 }])
     expect(plan.views[0].state.hiddenFiles).toEqual(['z'])

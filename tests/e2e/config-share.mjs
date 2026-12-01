@@ -32,6 +32,9 @@ try {
     s.saveFilter({ id: 'f1', projectId: ${JSON.stringify(pid)}, name: 'Vigas', group: { mode: 'and', rules: [{ field: 'Categoria', op: 'eq', value: 'IfcBeam' }] }, createdAt: '2026-12-01' });
     localStorage.setItem('tree-levels', JSON.stringify(['Liberação 441.Status'])); localStorage.setItem('gantt-critical', 'true');
     window.__po.useTheme.getState().setMode('dark'); await window.__po.useSettings.getState().update({ quality: 'baixa', navSpeed: 1.7 })`)
+  await app.eval(`await window.api.statuses.set(${JSON.stringify(pid)}, [
+    { gid: '0aaaaaaaaaaaaaaaaaaaaa', status: 'construido', date: '2026-11-30', note: 'montado', updatedAt: '2026-11-30T10:00:00Z' },
+    { gid: '0bbbbbbbbbbbbbbbbbbbbb', status: 'em-execucao', updatedAt: '2026-11-30T10:00:00Z' }])`)
   await app.eval(`location.hash = '#/projetos/${pid}'`)
   await app.sleep(800)
   await openSettings(app)
@@ -41,7 +44,15 @@ try {
   await app.sleep(800)
   check('arquivo exportado', existsSync(cfg))
   const j = JSON.parse(readFileSync(cfg, 'utf8'))
-  check('arquivo leva filtros, filtro de cor, IFC e telas', j.format === 'planobras-config' && j.project.filters.length === 2 && j.project.files[0].name === ifcName && j.ui['tree-levels'] && j.theme === 'dark')
+  check(
+    'arquivo leva filtros, filtro de cor, IFC e telas',
+    j.format === 'planobras-config' &&
+      j.project.filters.length === 2 &&
+      j.project.files[0].name === ifcName &&
+      j.ui['tree-levels'] &&
+      j.theme === 'dark' &&
+      j.project.statuses?.length === 2
+  )
   check('arquivo não leva pasta de dados nem usuário', !JSON.stringify(j).includes('dataA') && !('userName' in j.app))
   await app.shot(join(outDir, 'config-export.png'))
 } catch (e) {
@@ -78,11 +89,23 @@ try {
     tree: localStorage.getItem('tree-levels'), crit: localStorage.getItem('gantt-critical'),
     theme: window.__po.useTheme.getState().mode, html: document.documentElement.dataset.theme,
     q: window.__po.useSettings.getState().settings.quality, nav: window.__po.useSettings.getState().settings.navSpeed,
-    dataDir: window.__po.useSettings.getState().settings.dataDir }`)
+    dataDir: window.__po.useSettings.getState().settings.dataDir, st: await window.api.statuses.list(${JSON.stringify(pid)}) }`)
   check('filtros e filtro de cor no projeto', JSON.stringify(r.filters) === JSON.stringify(['Liberação:color:true', 'Vigas:filter:true']), JSON.stringify(r.filters))
-  check('IFC reconhecido pelo nome recebe conjuntos, status, somador, disciplina e deslocamento',
-    r.f.d === 'Estrutura' && r.f.o?.[0] === 2 && r.f.a?.field === 'Tekla Common.Assembly mark' && r.f.b?.sumField === 'Tekla Quantity.Weight' && r.f.b?.statuses?.[0]?.label === 'Liberado p/ montagem')
+  check(
+    'IFC reconhecido pelo nome recebe conjuntos, status, somador, disciplina e deslocamento',
+    r.f.d === 'Estrutura' &&
+      r.f.o?.[0] === 2 &&
+      r.f.a?.field === 'Tekla Common.Assembly mark' &&
+      r.f.b?.sumField === 'Tekla Quantity.Weight' &&
+      r.f.b?.statuses?.[0]?.label === 'Liberado p/ montagem'
+  )
   check('preferências de tela (árvore, Gantt)', r.tree === JSON.stringify(['Liberação 441.Status']) && r.crit === 'true')
+  const st = Object.fromEntries(r.st.map((x) => [x.gid, x]))
+  check(
+    'status de cada peça importado (com data e observação)',
+    st['0aaaaaaaaaaaaaaaaaaaaa']?.status === 'construido' && st['0aaaaaaaaaaaaaaaaaaaaa']?.note === 'montado' && st['0bbbbbbbbbbbbbbbbbbbbb']?.status === 'em-execucao',
+    JSON.stringify(r.st)
+  )
   check('tema escuro aplicado', r.theme === 'dark' && r.html === 'dark')
   check('preferências do app (qualidade, navegação)', r.q === 'baixa' && r.nav === 1.7)
   check('pasta de dados deste computador mantida', r.dataDir.includes('dataB'))
