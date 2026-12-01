@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { useNavigate } from 'react-router-dom'
 import { FolderOpen, HardDrive } from 'lucide-react'
 import { Button, Dialog, TextInput } from './ui'
+import { ConfigShare } from './ConfigShare'
 import { useSettings } from '@/store/settings'
 import { useProjects } from '@/store/projects'
 import { useTheme } from '@/store/theme'
@@ -84,6 +85,7 @@ function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void 
             <option value="baixa">Baixa</option>
           </select>
         </label>
+        <ConfigShare open={open} />
         {msg && <p className="text-success">{msg}</p>}
         <p className="text-subtle">Plan Obras v{version} · funciona 100% offline, nada sai deste computador.</p>
       </div>

@@ -1,5 +1,5 @@
 import { BrowserWindow, dialog, ipcMain, shell, app } from 'electron'
-import { copyFile, cp, readdir } from 'node:fs/promises'
+import { copyFile, cp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import * as db from './db'
@@ -121,6 +121,32 @@ export function registerIpc() {
     if (r.canceled || !r.filePaths[0]) return null
     if (!(await repo.isExportFolder(r.filePaths[0]))) throw new Error('Esta pasta não é uma exportação do Plan Obras (falta planobras-export.json).')
     return repo.importProject(r.filePaths[0])
+  })
+
+  // arquivo de configurações compartilhável (.planobras-config.json)
+  ipcMain.handle('config:save', async (e, text: string, suggested: string) => {
+    // testes automáticos: grava direto, sem a janela do Windows
+    const testPath = process.env.PLANOBRAS_TEST_CONFIG_SAVE
+    if (testPath) return (await writeFile(testPath, text, 'utf8'), testPath)
+    const r = await dialog.showSaveDialog(win(e)!, {
+      title: 'Exportar configurações',
+      defaultPath: join(app.getPath('documents'), suggested),
+      filters: [{ name: 'Configurações do Plan Obras', extensions: ['json'] }]
+    })
+    if (r.canceled || !r.filePath) return null
+    await writeFile(r.filePath, text, 'utf8')
+    return r.filePath
+  })
+  ipcMain.handle('config:open', async (e) => {
+    const testPath = process.env.PLANOBRAS_TEST_CONFIG_OPEN
+    if (testPath) return { path: testPath, text: await readFile(testPath, 'utf8') }
+    const r = await dialog.showOpenDialog(win(e)!, {
+      title: 'Importar configurações',
+      properties: ['openFile'],
+      filters: [{ name: 'Configurações do Plan Obras', extensions: ['json'] }]
+    })
+    if (r.canceled || !r.filePaths[0]) return null
+    return { path: r.filePaths[0], text: await readFile(r.filePaths[0], 'utf8') }
   })
 
   ipcMain.handle('app:takePendingOpen', () => pendingOpen.splice(0))

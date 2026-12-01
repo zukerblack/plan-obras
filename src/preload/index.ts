@@ -72,6 +72,10 @@ const api = {
     export: (projectId: string) => invoke<string | null>('project:export', projectId),
     import: () => invoke<{ data: AllData; projectId: string } | null>('project:import')
   },
+  config: {
+    save: (text: string, suggestedName: string) => invoke<string | null>('config:save', text, suggestedName),
+    open: () => invoke<{ path: string; text: string } | null>('config:open')
+  },
   app: {
     takePendingOpen: () => invoke<string[]>('app:takePendingOpen'),
     onOpenIfc: (cb: () => void) => on('app:open-ifc', cb),
