@@ -1,0 +1,211 @@
+@import 'tailwindcss';
+
+/* Todas as cores vêm destes tokens. Nada de cor fixa nos componentes. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f2f2f6;
+  --panel: #f7f7fa;
+  --surface: #ffffff;
+  --surface-2: #e9e9ef;
+  --border: #d3d4db;
+  --border-strong: #b9bbc4;
+  --text: #1e2228;
+  --text-muted: #5d636e;
+  --text-subtle: #8a909b;
+  --accent: #0b66b1;
+  --accent-hover: #0957a0;
+  --accent-soft: #dbe9f6;
+  --accent-contrast: #ffffff;
+  --btn: #d6d8de;
+  --btn-hover: #c8cbd2;
+  --btn-text: #2a2f36;
+  --highlight: #f2a900;
+  --highlight-hover: #e09c00;
+  --highlight-text: #1e2228;
+  --placeholder: #bfc1c8;
+  --placeholder-bg: #e2e3ea;
+  --success: #2e9e5b;
+  --warning: #d99a00;
+  --danger: #d14343;
+  --viewport-top: #ffffff;
+  --viewport-bottom: #e7e8ee;
+  --shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  --overlay: rgb(20 22 26 / 0.45);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1b1d21;
+  --panel: #212429;
+  --surface: #292c32;
+  --surface-2: #31353c;
+  --border: #393d45;
+  --border-strong: #4a4f59;
+  --text: #e5e7eb;
+  --text-muted: #a3a9b3;
+  --text-subtle: #767d88;
+  --accent: #3d9bff;
+  --accent-hover: #63afff;
+  --accent-soft: #1c3550;
+  --accent-contrast: #0b1320;
+  --btn: #363a42;
+  --btn-hover: #42474f;
+  --btn-text: #e5e7eb;
+  --highlight: #e9a400;
+  --highlight-hover: #f5b520;
+  --highlight-text: #16181b;
+  --placeholder: #4a4e57;
+  --placeholder-bg: #30333a;
+  --success: #3fbf73;
+  --warning: #e6ac1c;
+  --danger: #ef5d5d;
+  --viewport-top: #30333a;
+  --viewport-bottom: #18191c;
+  --shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+  --overlay: rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-btn: var(--btn);
+  --color-btn-hover: var(--btn-hover);
+  --color-btn-text: var(--btn-text);
+  --color-highlight: var(--highlight);
+  --color-highlight-hover: var(--highlight-hover);
+  --color-highlight-text: var(--highlight-text);
+  --color-placeholder: var(--placeholder);
+  --color-placeholder-bg: var(--placeholder-bg);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 5px;
+  border: 2px solid var(--panel);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+input,
+select,
+textarea {
+  user-select: text;
+}
+
+/* Anotação de texto presa no 3D (CSS2D) */
+.po-annotation {
+  --ann: #e23b2e;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--surface);
+  border: 1.5px solid var(--ann);
+  color: var(--text);
+  font: 12px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  transform: translateY(-14px);
+}
+
+/* ---------- Régua (medir distância) ---------- */
+.po-snap {
+  --c: #ff7a00;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.po-snap-vertice {
+  border: 2.5px solid var(--c);
+  background: color-mix(in srgb, var(--c) 25%, transparent);
+}
+.po-snap-meio {
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 14px solid var(--c);
+}
+.po-snap-aresta {
+  border-radius: 50%;
+  border: 2.5px solid var(--c);
+  background: linear-gradient(135deg, transparent 43%, var(--c) 43%, var(--c) 57%, transparent 57%);
+}
+.po-snap-face {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 30%, white);
+}
+.po-ruler-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff7a00;
+  border: 1.5px solid #fff;
+  pointer-events: none;
+}
+.po-ruler-label,
+.po-ruler-leg {
+  --c: #ff7a00;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font: 600 12px 'Segoe UI', sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  color: #fff;
+  background: var(--c);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.po-ruler-leg {
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--c);
+  background: var(--surface);
+  border: 1px solid var(--c);
+}
