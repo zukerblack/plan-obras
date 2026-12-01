@@ -81,8 +81,21 @@ try {
     return opts.find(v => /assembly.?mark|assembly.?pos/i.test(v)) ?? '@pavimento'`)
   await app.eval(`const s = document.querySelector('[data-testid=tree-levels] select'); const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(s, ${JSON.stringify(field)}); s.dispatchEvent(new Event('change', { bubbles: true }))`)
   await app.sleep(500)
-  const first = await app.eval(`const row = document.querySelector('[data-tree-key]'); return { label: row.querySelector('span[title]').title, count: Number(row.lastElementChild.textContent.replace(/\\D/g, '')) }`)
+  const firstRow = () =>
+    app.eval(`const row = document.querySelector('[data-tree-key]'); const t = row.lastElementChild.textContent;
+      return { label: row.querySelector('span[title]').title, text: t, count: Number((t.match(/([\\d.]+)\\s*pç/) ?? t.match(/([\\d.]+)/))[1].replace(/\\D/g, '')) }`)
+  const first = await firstRow()
   check(`agrupa por ${field}`, first.count > 0, JSON.stringify(first))
+  // quantidade do grupo em conjuntos: conjunto definido por um parâmetro (aqui o tipo) no IFC
+  const fid = await app.eval(`return ${P}.files[0].id`)
+  await app.eval(`${P}.updateFile(${JSON.stringify(fid)}, { assembly: { mode: 'param', field: '@tipo' } })`)
+  await app.sleep(600)
+  const asm = await firstRow()
+  const conj = Number((asm.text.match(/([\d.]+)\s*conj/) ?? [, '0'])[1].replace(/\D/g, ''))
+  check('grupo mostra a quantidade de conjuntos', conj > 0 && conj <= asm.count && /conj\..*pç/.test(asm.text), asm.text)
+  await app.eval(`${P}.updateFile(${JSON.stringify(fid)}, { assembly: { mode: 'off' } })`)
+  await app.sleep(600)
+  check('sem regra de conjunto mostra só peças', !/conj/.test((await firstRow()).text))
   await app.eval(`document.querySelector('[data-tree-key]').click()`)
   await app.sleep(300)
   const sel = await app.eval(`let n = 0; for (const s of ${V}.selection.values()) n += s.size; return n`)

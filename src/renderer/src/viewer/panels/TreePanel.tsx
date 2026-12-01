@@ -1,7 +1,24 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { clsx } from 'clsx'
-import { Check, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Eye, EyeOff, CalendarPlus, Focus, MoreVertical, MousePointer2, Palette, Plus, Save, Search, X } from 'lucide-react'
-import { mapToGids, partFieldOf, useViewer, type LoadedModel } from '../store'
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Eye,
+  EyeOff,
+  CalendarPlus,
+  Focus,
+  MoreVertical,
+  MousePointer2,
+  Palette,
+  Plus,
+  Save,
+  Search,
+  X
+} from 'lucide-react'
+import { assemblyIndexOf, mapToGids, partFieldOf, useViewer, type LoadedModel } from '../store'
 import { useScheduleUi } from '@/store/scheduleUi'
 import type { ModelIdMap } from '../engine'
 import type { IndexElement, IndexTreeNode, SavedFilter } from '@shared/types'
@@ -95,6 +112,18 @@ const byLabel = (a: string, b: string) => (a === NO_VALUE ? 1 : b === NO_VALUE ?
 /** Agrupa os elementos do modelo pelos campos (um nível por campo); as folhas são as peças. */
 export function levelNodes(m: LoadedModel, levels: string[], skipAssemblies = false): Node[] {
   const part = partFieldOf(m.modelId)
+  const ai = assemblyIndexOf(m.modelId)
+  // quantidade do grupo = nº de conjuntos (peça solta conta como um); sem regra de conjunto, nº de peças
+  const qty = (list: IndexElement[]): string => {
+    const pcs = list.length.toLocaleString('pt-BR')
+    if (!ai || ai.method === 'off') return pcs
+    const seen = new Set<string>()
+    for (const el of list) {
+      const g = ai.groupOf.get(el.id)
+      seen.add(g === undefined ? `#${el.id}` : `g${g}`)
+    }
+    return `${seen.size.toLocaleString('pt-BR')} conj. · ${pcs} pç`
+  }
   const leaf = (el: IndexElement, path: string): Node => {
     const mark = part ? partMark(el, part, m.fileName) : undefined
     const name = el.n || el.c
@@ -123,7 +152,7 @@ export function levelNodes(m: LoadedModel, levels: string[], skipAssemblies = fa
           key,
           field: levels[depth],
           label: k,
-          sub: list.length.toLocaleString('pt-BR'),
+          sub: qty(list),
           modelId: m.modelId,
           ids: list.map((e) => e.id),
           children: build(list, depth + 1, key)
@@ -189,6 +218,8 @@ export function TreePanel({ projectId }: { projectId: string }) {
   // primeira vez no modo Parâmetro: sugere conjunto (ex.: Tekla Assembly mark) ou categoria
   const effLevels = levels.length ? levels : [fields.suggested[0] ?? '@categoria']
 
+  // regra de conjunto de cada IFC (muda a contagem dos grupos)
+  const asmKey = useProjects((s) => JSON.stringify(s.files.map((f) => f.assembly ?? null)))
   const roots = useMemo(() => {
     const out: { model: LoadedModel; nodes: Node[] }[] = []
     for (const m of models.values()) {
@@ -197,7 +228,7 @@ export function TreePanel({ projectId }: { projectId: string }) {
     }
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [models, mode, effLevels.join('|')])
+  }, [models, mode, effLevels.join('|'), asmKey])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
